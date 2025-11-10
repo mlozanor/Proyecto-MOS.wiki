@@ -1,6 +1,4 @@
-¡Listo! Aquí tienes tu wiki completa, sin emojis, con las preguntas de negocio unificadas, con el cambio de “View Medications” → “Analytics View”, y con el “Orders View” protegido para bloquear edición/borrado sin conexión. Incluye todos los fragmentos de código listos para copiar.
 
----
 
 # ESTRUCTURA DE LA PRESENTACIÓN (4 MINUTOS INICIALES)
 
@@ -775,4 +773,3 @@ Pipeline Room → DAO → Flow → UI con actualización inmediata.
 
 ---
 
-¿Quieres que lo exporte también en formato Markdown “listo para wiki” con títulos numerados (1., 1.1., 1.2.) y tabla de contenido? Si te sirve, te lo dejo en esa variante.
