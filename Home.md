@@ -60,7 +60,8 @@ pero el patrón LRU está implementado en GlobalMedicationRepository."
 ## 📊 BUSINESS QUESTION (20 puntos)
 
 ### ✅ Requisitos a cumplir:
-- [ ] BQ implementada completamente:  How many medicines does a user request through the app? How long ago was the user’s last pickup/delivery claim?
+- [ ] BQ implementada completamente:  How many medicines does a user request through the app? 
+- [ ] How much money has the user spend in average and total?
 
 - [ ] Conectada a motor de analítica (Firebase/backend)
 - [ ] Pipeline automático (NO manual, NO archivos descargados)
