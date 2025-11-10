@@ -1,3 +1,105 @@
+## BUSINESS QUESTION (20 PUNTOS)
+
+**Requisitos:**
+
+* [ ] BQ implementada completamente: How many medicines does a user request through the app, and how much money has the user spent in total and on average
+* [ ] Conectada a motor de analítica (Firebase/backend)
+* [ ] Pipeline automático (sin procesos manuales)
+* [ ] Interfaz gráfica en la app
+* [ ] Mismo tablero/base de datos
+
+**Consulta unificada en Room:** `OrderItemDao.kt`
+
+```kotlin
+data class UserAnalyticsData(
+    val totalMedicines: Int,
+    val totalSpent: Double,
+    val avgSpent: Double
+)
+
+@Dao
+interface OrderItemDao {
+
+    @Query("""
+        SELECT 
+            COUNT(DISTINCT medicationId) AS totalMedicines,
+            IFNULL(SUM(price * quantity), 0.0) AS totalSpent,
+            IFNULL(AVG(price * quantity), 0.0) AS avgSpent
+        FROM order_items
+    """)
+    fun getUserAnalytics(): Flow<UserAnalyticsData>
+
+    @Query("""
+        SELECT medicationId, medicationName, COUNT(*) as orderCount
+        FROM order_items
+        GROUP BY medicationId, medicationName
+        ORDER BY orderCount DESC
+        LIMIT 10
+    """)
+    fun getMostOrderedMedications(): Flow<List<MedicationOrderCount>>
+}
+
+data class MedicationOrderCount(
+    val medicationId: String,
+    val medicationName: String,
+    val orderCount: Int
+)
+```
+
+**ViewModel para la BQ:** `UserAnalyticsViewModel.kt`
+
+```kotlin
+class UserAnalyticsViewModel(
+    private val orderItemDao: OrderItemDao,
+    private val repo: AnalyticsRepository
+) : ViewModel() {
+
+    val userAnalytics: StateFlow<UserAnalyticsData> =
+        orderItemDao.getUserAnalytics()
+            .stateIn(viewModelScope, SharingStarted.Lazily, UserAnalyticsData(0, 0.0, 0.0))
+
+    val topMedications: StateFlow<List<MedicationOrderCount>> =
+        orderItemDao.getMostOrderedMedications()
+            .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    fun refresh() {
+        viewModelScope.launch { repo.refreshAnalytics() }
+    }
+}
+```
+
+**Compose para KPIs y ranking:** `AnalyticsScreen.kt` (fragmento)
+
+```kotlin
+@Composable
+fun AnalyticsKpis(data: UserAnalyticsData) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Kpi(title = "Medicamentos solicitados", value = data.totalMedicines.toString())
+        Kpi(title = "Gasto total", value = data.totalSpent.toCurrency())
+        Kpi(title = "Gasto promedio", value = data.avgSpent.toCurrency())
+    }
+}
+
+@Composable
+fun TopMedicationsList(items: List<MedicationOrderCount>) {
+    LazyColumn {
+        items(items) { m ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(m.medicationName)
+                Text("${m.orderCount}")
+            }
+        }
+    }
+}
+
+@Composable private fun Kpi(title: String, value: String) {
+    Card(Modifier.weight(1f)) { Column(Modifier.padding(12.dp)) { Text(title); Text(value, fontWeight = FontWeight.Bold) } }
+}
+
+private fun Double.toCurrency(): String =
+    NumberFormat.getCurrencyInstance(Locale("es", "CO")).format(this)
+```
+
 ---
 
 # MULTI-THREADING (20 PUNTOS) – RESUMEN PARA VIVA
@@ -653,107 +755,7 @@ class AnalyticsRepository(
 
 ---
 
-## BUSINESS QUESTION (20 PUNTOS)
 
-**Requisitos:**
-
-* [ ] BQ implementada completamente: How many medicines does a user request through the app, and how much money has the user spent in total and on average
-* [ ] Conectada a motor de analítica (Firebase/backend)
-* [ ] Pipeline automático (sin procesos manuales)
-* [ ] Interfaz gráfica en la app
-* [ ] Mismo tablero/base de datos
-
-**Consulta unificada en Room:** `OrderItemDao.kt`
-
-```kotlin
-data class UserAnalyticsData(
-    val totalMedicines: Int,
-    val totalSpent: Double,
-    val avgSpent: Double
-)
-
-@Dao
-interface OrderItemDao {
-
-    @Query("""
-        SELECT 
-            COUNT(DISTINCT medicationId) AS totalMedicines,
-            IFNULL(SUM(price * quantity), 0.0) AS totalSpent,
-            IFNULL(AVG(price * quantity), 0.0) AS avgSpent
-        FROM order_items
-    """)
-    fun getUserAnalytics(): Flow<UserAnalyticsData>
-
-    @Query("""
-        SELECT medicationId, medicationName, COUNT(*) as orderCount
-        FROM order_items
-        GROUP BY medicationId, medicationName
-        ORDER BY orderCount DESC
-        LIMIT 10
-    """)
-    fun getMostOrderedMedications(): Flow<List<MedicationOrderCount>>
-}
-
-data class MedicationOrderCount(
-    val medicationId: String,
-    val medicationName: String,
-    val orderCount: Int
-)
-```
-
-**ViewModel para la BQ:** `UserAnalyticsViewModel.kt`
-
-```kotlin
-class UserAnalyticsViewModel(
-    private val orderItemDao: OrderItemDao,
-    private val repo: AnalyticsRepository
-) : ViewModel() {
-
-    val userAnalytics: StateFlow<UserAnalyticsData> =
-        orderItemDao.getUserAnalytics()
-            .stateIn(viewModelScope, SharingStarted.Lazily, UserAnalyticsData(0, 0.0, 0.0))
-
-    val topMedications: StateFlow<List<MedicationOrderCount>> =
-        orderItemDao.getMostOrderedMedications()
-            .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
-
-    fun refresh() {
-        viewModelScope.launch { repo.refreshAnalytics() }
-    }
-}
-```
-
-**Compose para KPIs y ranking:** `AnalyticsScreen.kt` (fragmento)
-
-```kotlin
-@Composable
-fun AnalyticsKpis(data: UserAnalyticsData) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Kpi(title = "Medicamentos solicitados", value = data.totalMedicines.toString())
-        Kpi(title = "Gasto total", value = data.totalSpent.toCurrency())
-        Kpi(title = "Gasto promedio", value = data.avgSpent.toCurrency())
-    }
-}
-
-@Composable
-fun TopMedicationsList(items: List<MedicationOrderCount>) {
-    LazyColumn {
-        items(items) { m ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(m.medicationName)
-                Text("${m.orderCount}")
-            }
-        }
-    }
-}
-
-@Composable private fun Kpi(title: String, value: String) {
-    Card(Modifier.weight(1f)) { Column(Modifier.padding(12.dp)) { Text(title); Text(value, fontWeight = FontWeight.Bold) } }
-}
-
-private fun Double.toCurrency(): String =
-    NumberFormat.getCurrencyInstance(Locale("es", "CO")).format(this)
-```
 
 **Qué explicar en la demo:**
 
