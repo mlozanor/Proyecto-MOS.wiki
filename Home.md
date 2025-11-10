@@ -1,3 +1,65 @@
+---
+
+# MULTI-THREADING (20 PUNTOS) – RESUMEN PARA VIVA
+
+* Corrutinas en IO y en Main para separar I/O pesado y UI.
+* Corrutinas anidadas con `async/awaitAll` para paralelizar procesamiento de fotos.
+* `CoroutineWorker` en WorkManager para sincronización en segundo plano.
+
+---
+
+# LOCAL STORAGE (25 PUNTOS) – RESUMEN PARA VIVA
+
+* Room: 5 entidades con FK y CASCADE.
+* DataStore: preferencias y sesión.
+* Archivos: recibos JSON y copias temporales.
+* SharedPreferences: flags/counters/config UI.
+
+---
+
+# EVENTUAL CONNECTIVITY (20 PUNTOS) – RESUMEN PARA VIVA
+
+* Upload y órdenes con cola local y reintentos automáticos.
+* Analytics View con cache-aside y refresh al reconectar.
+* Session offline con DataStore.
+* Orders View protegida: sin edición/borrado sin internet.
+
+---
+
+# CACHING (20 PUNTOS) – RESUMEN PARA VIVA
+
+* Cache-aside, write-through, deferred upload, offline-first, document archival.
+* LRU conceptual con `lastAccessedAt` y políticas de evicción manual.
+
+---
+
+# SCRIPT DE 1 MINUTO (INTRO)
+
+```
+Buenos días/tardes. Voy a presentar las estrategias implementadas en MyMeds Kotlin:
+
+MULTI-THREADING: Implementé Kotlin Coroutines en tres niveles:
+1) lifecycleScope con Dispatchers.IO y Main en UploadPrescriptionPDFActivity 
+2) Corrutinas anidadas con async/awaitAll en UploadPrescriptionPhotoActivity 
+3) CoroutineWorker en NfcSyncWorker para background sync
+
+LOCAL STORAGE: 4 tipos por 25 puntos:
+Room (5 entidades con FK y CASCADE), DataStore (Flow), Archivos locales (JSON y PDFs), 
+y SharedPreferences para flags y configuración.
+
+EVENTUAL CONNECTIVITY: Offline-first con:
+Upload y órdenes con cola local, Analytics View con cache-aside, 
+sesión offline 7 días, y Orders View protegida sin edición/borrado offline.
+
+CACHING: Cache-aside, write-through, deferred upload, offline-first y document archival.
+LRU conceptual con lastAccessedAt y evicción manual.
+
+BUSINESS QUESTION unificada:
+"¿Cuántos medicamentos ha solicitado el usuario y cuánto dinero ha gastado en total y en promedio?"
+Pipeline Room → DAO → Flow → UI con actualización inmediata.
+```
+
+---
 
 
 # ESTRUCTURA DE LA PRESENTACIÓN (4 MINUTOS INICIALES)
@@ -700,68 +762,6 @@ private fun Double.toCurrency(): String =
 3. Conexión: sincronización opcional a Firebase para agregados cross-device.
 4. Visualización: KPIs + lista de top medicamentos.
 
----
-
-# MULTI-THREADING (20 PUNTOS) – RESUMEN PARA VIVA
-
-* Corrutinas en IO y en Main para separar I/O pesado y UI.
-* Corrutinas anidadas con `async/awaitAll` para paralelizar procesamiento de fotos.
-* `CoroutineWorker` en WorkManager para sincronización en segundo plano.
-
----
-
-# LOCAL STORAGE (25 PUNTOS) – RESUMEN PARA VIVA
-
-* Room: 5 entidades con FK y CASCADE.
-* DataStore: preferencias y sesión.
-* Archivos: recibos JSON y copias temporales.
-* SharedPreferences: flags/counters/config UI.
-
----
-
-# EVENTUAL CONNECTIVITY (20 PUNTOS) – RESUMEN PARA VIVA
-
-* Upload y órdenes con cola local y reintentos automáticos.
-* Analytics View con cache-aside y refresh al reconectar.
-* Session offline con DataStore.
-* Orders View protegida: sin edición/borrado sin internet.
-
----
-
-# CACHING (20 PUNTOS) – RESUMEN PARA VIVA
-
-* Cache-aside, write-through, deferred upload, offline-first, document archival.
-* LRU conceptual con `lastAccessedAt` y políticas de evicción manual.
-
----
-
-# SCRIPT DE 1 MINUTO (INTRO)
-
-```
-Buenos días/tardes. Voy a presentar las estrategias implementadas en MyMeds Kotlin:
-
-MULTI-THREADING: Implementé Kotlin Coroutines en tres niveles:
-1) lifecycleScope con Dispatchers.IO y Main en UploadPrescriptionPDFActivity 
-2) Corrutinas anidadas con async/awaitAll en UploadPrescriptionPhotoActivity 
-3) CoroutineWorker en NfcSyncWorker para background sync
-
-LOCAL STORAGE: 4 tipos por 25 puntos:
-Room (5 entidades con FK y CASCADE), DataStore (Flow), Archivos locales (JSON y PDFs), 
-y SharedPreferences para flags y configuración.
-
-EVENTUAL CONNECTIVITY: Offline-first con:
-Upload y órdenes con cola local, Analytics View con cache-aside, 
-sesión offline 7 días, y Orders View protegida sin edición/borrado offline.
-
-CACHING: Cache-aside, write-through, deferred upload, offline-first y document archival.
-LRU conceptual con lastAccessedAt y evicción manual.
-
-BUSINESS QUESTION unificada:
-"¿Cuántos medicamentos ha solicitado el usuario y cuánto dinero ha gastado en total y en promedio?"
-Pipeline Room → DAO → Flow → UI con actualización inmediata.
-```
-
----
 
 ## CHECKLIST RÁPIDO PARA LA DEMO
 
