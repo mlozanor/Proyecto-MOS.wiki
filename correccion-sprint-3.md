@@ -1,9 +1,9 @@
 <html>
 <body>
-<!--StartFragment--><html><head></head><body><h1>📚 Documentación de Implementación - Sistema de Recordatorios de Medicamentos</h1>
+<!--StartFragment--><html><head></head><body><h1> Documentación de Implementación - Sistema de Recordatorios de Medicamentos</h1>
 <h2> Evaluación según Rúbrica</h2>
 <h3>1. <strong>Almacenamiento Local (20 pts)</strong></h3>
-<h4><strong>BD Local Relacional - 10 pts</strong> ✅</h4>
+<h4><strong>BD Local Relacional - 10 pts</strong> </h4>
 <p><strong>Implementación con Room Database:</strong></p>
 <pre><code class="language-kotlin">// Entity para Room
 @Entity(tableName = "medication_reminders")
