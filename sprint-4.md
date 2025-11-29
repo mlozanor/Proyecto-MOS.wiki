@@ -448,6 +448,214 @@ TOTAL ESPERADO |   | 45/60
 </code></pre>
 <hr>
 
-<p><strong>Puntaje esperado: 45+ puntos de los 60 totales disponibles en estas categorías.</strong></p></body></html><!--EndFragment-->
 </body>
 </html>
+
+
+Perfecto, con este archivo podemos documentar muy bien el **multi-thread / corrutinas** “clásico” (UI en main + trabajo pesado en background). Te dejo un texto listo para tu wiki con fragmentos de código y explicación.
+
+---
+
+## Concurrencia y multi-threading en `MedicationRemindersActivity`
+
+En esta pantalla el manejo de concurrencia se basa en **Kotlin Coroutines** y en separar claramente:
+
+* el **trabajo de UI** (en el hilo principal / Main), y
+* las **operaciones de I/O remotas** (Firestore, red) en un **dispatcher de fondo (`Dispatchers.IO`)**.
+
+Todo el código de concurrencia vive en el `ViewModel` y en la `Activity`.
+
+---
+
+### 1. Scope de corrutinas: `viewModelScope` (hilo principal)
+
+El `ViewModel` usa `viewModelScope`, que es un `CoroutineScope` ligado al ciclo de vida del propio ViewModel:
+
+```kotlin
+class MedicationRemindersViewModel(
+    private val repository: MedicationReminderRepository = MedicationReminderRepository()
+) : ViewModel() {
+
+    private val _uiState = mutableStateOf<RemindersUiState>(RemindersUiState.Loading)
+    val uiState: State<RemindersUiState> get() = _uiState
+    ...
+}
+```
+
+* `viewModelScope` se cancela automáticamente cuando el ViewModel se destruye.
+* Desde este scope se lanzan corrutinas que cambian de dispatcher según el tipo de trabajo (IO vs UI).
+
+---
+
+### 2. Corrutina con `Dispatchers.IO` para I/O (multi-thread)
+
+Para todas las operaciones que tocan **Firestore** (red / disco), el ViewModel lanza corrutinas en un **dispatcher de I/O**, es decir en un *thread pool* de background:
+
+#### 2.1. Cargar recordatorios
+
+```kotlin
+fun loadReminders() {
+    viewModelScope.launch(Dispatchers.IO) {
+        try {
+            _uiState.value = RemindersUiState.Loading
+            val list = repository.getReminders()
+            _uiState.value = RemindersUiState.Success(list)
+        } catch (e: Exception) {
+            _uiState.value =
+                RemindersUiState.Error(e.message ?: "Error al cargar recordatorios")
+        }
+    }
+}
+```
+
+**Qué pasa aquí en términos de multi-threading:**
+
+* `viewModelScope.launch(Dispatchers.IO)` crea una corrutina **en un hilo de fondo** del pool de `Dispatchers.IO`.
+* Dentro de esa corrutina se llama a `repository.getReminders()`, que a su vez hace llamadas a Firestore usando `await()` (también no bloqueante).
+* Mientras tanto, el **hilo principal de la app no se bloquea**, la UI puede seguir respondiendo (scroll, taps, etc.).
+* Al terminar, la corrutina escribe en `_uiState.value`, que es observado por Compose y provoca recomposición.
+
+Decisión de diseño:
+Se usa `Dispatchers.IO` en lugar de `Dispatchers.Default` porque todas estas operaciones son **I/O-bound** (red / Firestore), no CPU-bound.
+
+---
+
+### 3. Multi-thread en acciones de usuario: `toggleReminder`
+
+Cuando el usuario activa/desactiva un recordatorio en la UI, se hace un patrón de **optimistic update**: primero cambiamos el estado en memoria (UI) y luego sincronizamos en background.
+
+```kotlin
+fun toggleReminder(
+    reminder: MedicationReminder,
+    onError: (String) -> Unit
+) {
+    val currentState = _uiState.value
+    if (currentState !is RemindersUiState.Success) return
+
+    // 1️⃣ Actualización optimista en memoria (se ve al instante en UI)
+    val updatedList = currentState.reminders.map {
+        if (it.id == reminder.id) it.copy(isActive = !reminder.isActive) else it
+    }
+    _uiState.value = RemindersUiState.Success(updatedList)
+
+    // 2️⃣ Sincronización real con Firestore en background (Dispatchers.IO)
+    viewModelScope.launch(Dispatchers.IO) {
+        try {
+            repository.setReminderActive(reminder.id, !reminder.isActive)
+        } catch (e: Exception) {
+            // Si falla, revertimos el cambio en background
+            val revertedList = updatedList.map {
+                if (it.id == reminder.id) it.copy(isActive = reminder.isActive) else it
+            }
+            _uiState.value = RemindersUiState.Success(revertedList)
+            onError(e.message ?: "No se pudo actualizar el recordatorio")
+        }
+    }
+}
+```
+
+**Multi-thread aquí:**
+
+* La UI dispara `toggleReminder` desde el hilo principal (cuando se mueve el `Switch`).
+* Se actualiza `_uiState` **instantáneamente** → recomposición inmediata (usuario ve el cambio).
+* La corrutina en `Dispatchers.IO` corre en otro hilo:
+
+  * llama a `setReminderActive` (Firestore + `.await()`).
+  * si hay error, calcula una nueva lista con el cambio revertido y actualiza `_uiState` de nuevo.
+* Así, hay **dos hilos colaborando**:
+
+  * **Main**: respuesta visual inmediata.
+  * **IO**: persistencia real contra Firestore.
+
+---
+
+### 4. Crear recordatorios: IO + callback a la UI
+
+Crear un nuevo recordatorio también se hace en un hilo de I/O para no bloquear la UI:
+
+```kotlin
+fun createReminder(
+    medicationName: String,
+    time: String,
+    recurrence: ReminderRecurrence,
+    onResult: (Boolean, String?) -> Unit
+) {
+    viewModelScope.launch(Dispatchers.IO) {
+        try {
+            val result = repository.createReminder(medicationName, time, recurrence)
+            if (result.isSuccess) {
+                val list = repository.getReminders()
+                _uiState.value = RemindersUiState.Success(list)
+                onResult(true, null)
+            } else {
+                onResult(false, result.exceptionOrNull()?.message)
+            }
+        } catch (e: Exception) {
+            onResult(false, e.message ?: "Error creando recordatorio")
+        }
+    }
+}
+```
+
+* **Hilo IO**:
+
+  * `createReminder` (escritura en Firestore).
+  * `getReminders` (lectura de todos los recordatorios).
+* Luego actualiza el `_uiState` con la lista nueva.
+
+En la `Activity`, ese `onResult` se usa desde el **hilo principal** para mostrar el `Snackbar`:
+
+```kotlin
+CreateReminderDialog(
+    onDismiss = { showCreateDialog = false },
+    onSave = { name, time, recurrence ->
+        vm.createReminder(
+            medicationName = name,
+            time = time,
+            recurrence = recurrence
+        ) { success, errorMsg ->
+            showCreateDialog = false
+            scope.launch {                 // <- rememberCoroutineScope() = Main
+                if (success) {
+                    snackbarHostState.showSnackbar("Recordatorio creado")
+                } else {
+                    snackbarHostState.showSnackbar(
+                        errorMsg ?: "Error creando recordatorio"
+                    )
+                }
+            }
+        }
+    }
+)
+```
+
+Aquí se ve la combinación:
+
+* **Corrutina en IO** en el ViewModel para el trabajo pesado.
+* **Corrutina en Main** (`scope.launch { ... }` de Compose) para actualizar UI y mostrar mensajes.
+
+---
+
+### 5. Resumen para la rúbrica
+
+Con este archivo puedes argumentar:
+
+* **Corrutina con dispatcher (5 pts)**
+
+  * `viewModelScope.launch(Dispatchers.IO)` en:
+
+    * `loadReminders()`
+    * `toggleReminder()`
+    * `createReminder()`
+  * Justificación: operaciones de red/I/O (Firestore `.await()`) corren en un pool de hilos de fondo, evitando bloquear la UI.
+
+* **Una corrutina en Input/Output y otra en Main (1+ pts)**
+
+  * IO: todas las funciones del ViewModel que hablan con el repositorio (`Dispatchers.IO`).
+  * Main: la `Activity` usa `rememberCoroutineScope().launch { ... }` para Snackbars y cambios de UI (por defecto `Dispatchers.Main`).
+
+* (Si te preguntan por múltiples corrutinas anidadas / paralelas, puedes decir claramente que **en esta versión simple** usas un modelo 1-corrutina-por-acción y que el batch paralelo de creación de 3 recordatorios está implementado en la otra versión del repositorio con `async(Dispatchers.IO)`.)
+
+
+
+
