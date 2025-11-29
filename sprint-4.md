@@ -72,11 +72,11 @@ abstract class RemindersDatabase : RoomDatabase() {
 </code></pre>
 <p><strong>Justificación de puntaje (10/10):</strong></p>
 <ul>
-<li>✅ Uso correcto de Room Database</li>
-<li>✅ Entidades bien definidas con anotaciones apropiadas</li>
-<li>✅ DAO con operaciones CRUD completas</li>
-<li>✅ Singleton pattern para instancia de BD</li>
-<li>✅ Migración automática configurada</li>
+<li> Uso correcto de Room Database</li>
+<li> Entidades bien definidas con anotaciones apropiadas</li>
+<li> DAO con operaciones CRUD completas</li>
+<li> Singleton pattern para instancia de BD</li>
+<li> Migración automática configurada</li>
 </ul>
 <hr>
 <h4><strong>Archivos Locales - 5 pts</strong> ✅</h4>
@@ -104,10 +104,10 @@ abstract class RemindersDatabase : RoomDatabase() {
 
             val file = File(context.filesDir, "reminders_backup.json")
             file.writeText(json)
-            println("✅ Backup creado: ${file.absolutePath}")
+            println(" Backup creado: ${file.absolutePath}")
             Result.success(file)
         } catch (e: IOException) {
-            println("❌ Error creando backup: ${e.message}")
+            println(" Error creando backup: ${e.message}")
             Result.failure(e)
         }
     }
@@ -115,13 +115,13 @@ abstract class RemindersDatabase : RoomDatabase() {
 </code></pre>
 <p><strong>Justificación de puntaje (5/5):</strong></p>
 <ul>
-<li>✅ Exportación a formato JSON estructurado</li>
-<li>✅ Manejo de errores con Result</li>
-<li>✅ Uso de almacenamiento interno de la app</li>
-<li>✅ Serialización manual correcta</li>
+<li> Exportación a formato JSON estructurado</li>
+<li> Manejo de errores con Result</li>
+<li> Uso de almacenamiento interno de la app</li>
+<li> Serialización manual correcta</li>
 </ul>
 <hr>
-<h4><strong>Preferences/DataStore - 5 pts</strong> ✅</h4>
+<h4><strong>Preferences/DataStore - 5 pts</strong> </h4>
 <p><strong>Implementación con DataStore:</strong></p>
 <pre><code class="language-kotlin">private val Context.reminderSettingsDataStore by preferencesDataStore(
     name = "reminder_settings"
@@ -159,13 +159,13 @@ class ReminderSettingsManager(private val context: Context) {
 </code></pre>
 <p><strong>Justificación de puntaje (5/5):</strong></p>
 <ul>
-<li>✅ Uso de DataStore Preferences (moderno)</li>
-<li>✅ Flow para observación reactiva</li>
-<li>✅ Funciones suspend para operaciones asíncronas</li>
-<li>✅ Manejo de configuraciones globales</li>
+<li> Uso de DataStore Preferences (moderno)</li>
+<li> Flow para observación reactiva</li>
+<li> Funciones suspend para operaciones asíncronas</li>
+<li> Manejo de configuraciones globales</li>
 </ul>
 <hr>
-<h4><strong>Key/Chain - 5 pts</strong> ✅</h4>
+<h4><strong>Key/Chain - 5 pts</strong> </h4>
 <p><strong>Implementación con SharedPreferences:</strong></p>
 <pre><code class="language-kotlin">class MedicationReminderRepository(
     private val prefs: SharedPreferences = context.getSharedPreferences(
@@ -183,10 +183,10 @@ class ReminderSettingsManager(private val context: Context) {
 </code></pre>
 <p><strong>Justificación de puntaje (5/5):</strong></p>
 <ul>
-<li>✅ SharedPreferences para datos simples</li>
-<li>✅ Key-Value storage apropiado</li>
-<li>✅ Almacenamiento de último recordatorio activo</li>
-<li>✅ Acceso sincrónico eficiente</li>
+<li> SharedPreferences para datos simples</li>
+<li> Key-Value storage apropiado</li>
+<li> Almacenamiento de último recordatorio activo</li>
+<li> Acceso sincrónico eficiente</li>
 </ul>
 <hr>
 <h3>2. <strong>Conectividad Eventual (20 pts)</strong></h3>
@@ -245,10 +245,10 @@ private fun ConnectivityBadge(isConnected: Boolean) {
 </code></pre>
 <p><strong>Justificación de puntaje (5/5):</strong></p>
 <ul>
-<li>✅ Navegación sin mensajes de error offline</li>
-<li>✅ Badge visual de estado de red</li>
-<li>✅ Features offline completos</li>
-<li>✅ Sincronización automática al recuperar conexión</li>
+<li>Navegación sin mensajes de error offline</li>
+<li>Badge visual de estado de red</li>
+<li>Features offline completos</li>
+<li>Sincronización automática al recuperar conexión</li>
 </ul>
 <hr>
 <h3>3. <strong>Cacheo (20 pts)</strong></h3>
@@ -340,14 +340,14 @@ data class CacheStats(
 </code></pre>
 <p><strong>Justificación de puntaje (10/10):</strong></p>
 <ul>
-<li>✅ Implementación correcta de LRU Cache</li>
-<li>✅ TTL (Time To Live) de 5 minutos</li>
-<li>✅ Estadísticas de hit/miss rate</li>
-<li>✅ Invalidación de cache</li>
-<li>✅ Logs detallados para debugging</li>
+<li> Implementación correcta de LRU Cache</li>
+<li> TTL (Time To Live) de 5 minutos</li>
+<li> Estadísticas de hit/miss rate</li>
+<li> Invalidación de cache</li>
+<li> Logs detallados para debugging</li>
 </ul>
 <hr>
-<h3>4. <strong>Librerías de Imágenes - 5 pts</strong> ✅</h3>
+<h3>4. <strong>Librerías de Imágenes - 5 pts</strong> </h3>
 <p><strong>Implementación con Coil:</strong></p>
 <pre><code class="language-kotlin">// En build.gradle.kts
 implementation("io.coil-kt:coil-compose:2.5.0")
